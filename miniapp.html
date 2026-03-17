@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nurzhol Cargo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── VARIABLES ─────────────────────────────────────────────────── */
+:root {
+  --bg:        #0d0d14;
+  --surface:   #15151f;
+  --card:      #1c1c2a;
+  --border:    #2a2a3e;
+  --accent:    #4f8ef7;
+  --accent2:   #7c5cfc;
+  --success:   #22c55e;
+  --warning:   #f59e0b;
+  --danger:    #ef4444;
+  --text:      #f0f0f8;
+  --muted:     #5a5a7a;
+  --radius:    16px;
+  --font:      'Manrope', sans-serif;
+  --font-head: 'Syne', sans-serif;
+}
+
+/* ─── RESET ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overscroll-behavior: none;
+}
+
+/* ─── LAYOUT ─────────────────────────────────────────────────────── */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+}
+
+.screen {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 16px 100px;
+  display: none;
+  animation: fadeUp 0.3s ease;
+}
+.screen.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── BOTTOM NAV ─────────────────────────────────────────────────── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 70px;
+  background: rgba(21,21,31,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 8px;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  flex: 1; padding: 8px 4px;
+  cursor: pointer; border: none; background: none;
+  color: var(--muted); font-size: 10px; font-family: var(--font);
+  font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-item .icon { font-size: 22px; transition: transform 0.2s; }
+.nav-item.active { color: var(--accent); }
+.nav-item.active .icon { transform: scale(1.15); }
+
+/* ─── CARDS ─────────────────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.card-glass {
+  background: rgba(28,28,42,0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(79,142,247,0.15);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 12px;
+}
+
+/* ─── TYPOGRAPHY ─────────────────────────────────────────────────── */
+.page-title {
+  font-family: var(--font-head);
+  font-size: 24px; font-weight: 800;
+  margin-bottom: 4px;
+  background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.page-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.section-title {
+  font-family: var(--font-head);
+  font-size: 13px; font-weight: 700;
+  color: var(--muted); letter-spacing: 0.1em;
+  text-transform: uppercase; margin-bottom: 10px; margin-top: 20px;
+}
+
+/* ─── INPUTS ─────────────────────────────────────────────────────── */
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block; font-size: 11px; font-weight: 700;
+  color: var(--muted); letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 6px;
+}
+.input {
+  width: 100%; padding: 13px 16px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 12px; color: var(--text);
+  font-family: var(--font); font-size: 14px;
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+}
+.input::placeholder { color: var(--muted); }
+.input-icon-wrap { position: relative; }
+.input-icon-wrap .input { padding-left: 44px; }
+.input-icon {
+  position: absolute; left: 14px; top: 50%;
+  transform: translateY(-50%); font-size: 18px; pointer-events: none;
+}
+
+select.input { cursor: pointer; }
+select.input option { background: var(--card); }
+
+/* ─── BUTTONS ─────────────────────────────────────────────────────── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 15px; border-radius: 14px;
+  font-family: var(--font); font-size: 15px; font-weight: 700;
+  border: none; cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(79,142,247,0.35);
+}
+.btn-primary:active { transform: scale(0.97); }
+.btn-ghost {
+  background: var(--card); color: var(--text);
+  border: 1.5px solid var(--border);
+}
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-sm {
+  width: auto; padding: 8px 16px;
+  font-size: 13px; border-radius: 10px;
+}
+
+/* ─── BADGES ─────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+}
+.badge-waiting   { background: rgba(90,90,122,0.2);  color: var(--muted); }
+.badge-sent      { background: rgba(79,142,247,0.15); color: var(--accent); }
+.badge-transit   { background: rgba(124,92,252,0.2);  color: #a78bfa; }
+.badge-customs   { background: rgba(245,158,11,0.2);  color: var(--warning); }
+.badge-arrived   { background: rgba(34,197,94,0.15);  color: var(--success); }
+.badge-delivery  { background: rgba(34,197,94,0.2);   color: var(--success); }
+.badge-delivered { background: rgba(34,197,94,0.25);  color: #86efac; }
+.badge-cancelled { background: rgba(239,68,68,0.2);   color: var(--danger); }
+
+/* ─── AUTH SCREEN ────────────────────────────────────────────────── */
+.auth-logo {
+  text-align: center; padding: 40px 0 30px;
+}
+.auth-logo-icon {
+  font-size: 56px; display: block; margin-bottom: 12px;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+.auth-logo-title {
+  font-family: var(--font-head); font-size: 28px; font-weight: 800;
+  background: linear-gradient(135deg, #fff, var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.auth-logo-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+.tab-switch {
+  display: flex; background: var(--surface);
+  border-radius: 14px; padding: 4px; margin-bottom: 20px;
+}
+.tab-btn {
+  flex: 1; padding: 10px; border: none; border-radius: 11px;
+  font-family: var(--font); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; background: none; color: var(--muted);
+}
+.tab-btn.active { background: var(--card); color: var(--text); }
+
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 16px 0; color: var(--muted); font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ─── ORDERS ────────────────────────────────────────────────────── */
+.order-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 10px;
+  cursor: pointer; transition: border-color 0.2s;
+  position: relative; overflow: hidden;
+}
+.order-card::before {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(to bottom, var(--accent), var(--accent2));
+  border-radius: 3px 0 0 3px;
+}
+.order-card:active { border-color: var(--accent); }
+.order-track {
+  font-family: 'Courier New', monospace;
+  font-size: 13px; color: var(--accent); font-weight: 700;
+  letter-spacing: 0.05em; margin-bottom: 6px;
+}
+.order-desc {
+  font-size: 14px; font-weight: 600; margin-bottom: 4px;
+}
+.order-route { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.order-footer { display: flex; justify-content: space-between; align-items: center; }
+.order-date { font-size: 11px; color: var(--muted); }
+
+/* ─── TRACK DETAIL ───────────────────────────────────────────────── */
+.back-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: none; border: none; color: var(--accent);
+  font-family: var(--font); font-size: 14px; font-weight: 600;
+  cursor: pointer; margin-bottom: 20px; padding: 0;
+}
+.track-hero {
+  background: linear-gradient(135deg, rgba(79,142,247,0.1), rgba(124,92,252,0.1));
+  border: 1px solid rgba(79,142,247,0.2);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+  text-align: center;
+}
+.track-number {
+  font-family: 'Courier New', monospace;
+  font-size: 20px; font-weight: 700; color: var(--accent);
+  letter-spacing: 0.08em; margin-bottom: 10px;
+}
+.track-status-big {
+  font-size: 16px; font-weight: 700; margin-top: 10px;
+}
+
+.timeline { padding-left: 20px; position: relative; }
+.timeline::before {
+  content: ''; position: absolute;
+  left: 5px; top: 8px; bottom: 8px; width: 2px;
+  background: var(--border);
+}
+.timeline-item { position: relative; margin-bottom: 16px; }
+.timeline-dot {
+  position: absolute; left: -20px; top: 5px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--border); border: 2px solid var(--bg);
+}
+.timeline-dot.active {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(79,142,247,0.6);
+}
+.timeline-status { font-size: 13px; font-weight: 600; }
+.timeline-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.timeline-comment { font-size: 12px; color: var(--muted); margin-top: 3px; font-style: italic; }
+
+/* ─── PROFILE ────────────────────────────────────────────────────── */
+.profile-avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 800; color: white;
+  font-family: var(--font-head); margin-bottom: 12px;
+  box-shadow: 0 4px 20px rgba(79,142,247,0.3);
+}
+.profile-name {
+  font-family: var(--font-head); font-size: 20px; font-weight: 700;
+  margin-bottom: 4px;
+}
+.profile-info { font-size: 13px; color: var(--muted); }
+
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 13px 0; border-bottom: 1px solid var(--border);
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.info-value { font-size: 13px; font-weight: 600; text-align: right; }
+
+/* ─── SEARCH ─────────────────────────────────────────────────────── */
+.search-wrap { position: relative; margin-bottom: 16px; }
+.search-input {
+  width: 100%; padding: 12px 16px 12px 44px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 12px; color: var(--text);
+  font-family: var(--font); font-size: 14px; outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-icon {
+  position: absolute; left: 14px; top: 50%;
+  transform: translateY(-50%); font-size: 18px; pointer-events: none;
+}
+
+/* ─── EMPTY STATE ────────────────────────────────────────────────── */
+.empty-state {
+  text-align: center; padding: 48px 20px; color: var(--muted);
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.empty-sub { font-size: 13px; line-height: 1.6; }
+
+/* ─── TOAST ──────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 20px;
+  font-size: 13px; font-weight: 600; z-index: 999;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap; max-width: 90vw;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: var(--success); color: var(--success); }
+.toast.error   { border-color: var(--danger);  color: var(--danger);  }
+
+/* ─── LOADER ─────────────────────────────────────────────────────── */
+.loader {
+  display: inline-block; width: 20px; height: 20px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── MISC ───────────────────────────────────────────────────────── */
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.mt-4  { margin-top: 4px; }
+.mt-8  { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mb-8  { margin-bottom: 8px; }
+code {
+  font-family: 'Courier New', monospace;
+  font-size: 13px; color: var(--accent);
+  background: rgba(79,142,247,0.1);
+  padding: 2px 6px; border-radius: 6px;
+}
+.mesh {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 10% 10%, rgba(79,142,247,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 35% at 90% 90%, rgba(124,92,252,0.05) 0%, transparent 60%);
+}
+</style>
+</head>
+<body>
+
+<div class="mesh"></div>
+<div id="toast" class="toast"></div>
+
+<div id="app">
+
+  <!-- ══════════════════════════════════════════════════════════════
+       AUTH SCREEN
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="screen-auth" class="screen active" style="padding-bottom:40px">
+    <div class="auth-logo">
+      <span class="auth-logo-icon">🚚</span>
+      <div class="auth-logo-title">NURZHOL CARGO</div>
+      <div class="auth-logo-sub">Доставка из Китая</div>
+    </div>
+
+    <div class="tab-switch" id="authTabs">
+      <button class="tab-btn active" onclick="switchAuthTab('login')">Войти</button>
+      <button class="tab-btn"        onclick="switchAuthTab('register')">Регистрация</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">✉️</span>
+          <input type="email" id="loginEmail" class="input" placeholder="your@email.com" autocomplete="email">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="loginPassword" class="input" placeholder="••••••••" autocomplete="current-password">
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <button class="btn btn-primary" onclick="doLogin()">
+          <span id="loginBtnText">Войти</span>
+        </button>
+      </div>
+      <div class="divider">или</div>
+      <button class="btn btn-ghost" onclick="loginWithTelegram()">
+        <span>✈️</span> Войти через Telegram
+      </button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Имя и фамилия</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="regName" class="input" placeholder="Айбек Токтосунов" autocomplete="name">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">✉️</span>
+          <input type="email" id="regEmail" class="input" placeholder="your@email.com" autocomplete="email">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="regPassword" class="input" placeholder="Минимум 6 символов" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Телефон</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">📱</span>
+          <input type="tel" id="regPhone" class="input" placeholder="+996 700 000 000" autocomplete="tel">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Филиал</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">🏢</span>
+          <select id="regBranch" class="input">
+            <option value="">— Выберите филиал —</option>
+            <!-- Филиалы будут добавлены позже -->
+          </select>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;padding-left:4px">
+          ℹ️ Список филиалов появится позже
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <button class="btn btn-primary" onclick="doRegister()">
+          <span id="regBtnText">Создать аккаунт</span>
+        </button>
+      </div>
+      <div class="divider">или</div>
+      <button class="btn btn-ghost" onclick="loginWithTelegram()">
+        <span>✈️</span> Войти через Telegram
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       ORDERS SCREEN
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="screen-orders" class="screen">
+    <div class="page-title">Мои заказы</div>
+    <div class="page-sub">Все ваши посылки в одном месте</div>
+
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-input" placeholder="Поиск по трек-номеру..." id="orderSearch" oninput="filterOrders()">
+    </div>
+
+    <div id="ordersList"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       TRACK DETAIL SCREEN
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="screen-track" class="screen">
+    <button class="back-btn" onclick="goBack()">
+      ← Назад
+    </button>
+
+    <div id="trackContent"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       PROFILE SCREEN
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="screen-profile" class="screen">
+    <div id="profileContent"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       BOTTOM NAV
+  ══════════════════════════════════════════════════════════════ -->
+  <nav class="bottom-nav" id="bottomNav" style="display:none">
+    <button class="nav-item active" id="nav-orders" onclick="showScreen('orders')">
+      <span class="icon">📦</span>
+      <span>Заказы</span>
+    </button>
+    <button class="nav-item" id="nav-profile" onclick="showScreen('profile')">
+      <span class="icon">👤</span>
+      <span>Профиль</span>
+    </button>
+  </nav>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// TELEGRAM WEBAPP INIT
+// ══════════════════════════════════════════════════════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0d0d14');
+  tg.setBackgroundColor('#0d0d14');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+const BACKEND = ''; // Укажите URL бэкенда: https://your-domain.com/api
+
+const STATUSES = {
+  waiting:   '⏳ Ожидает отправки',
+  sent:      '📦 Отправлено из Китая',
+  transit:   '✈️ В пути',
+  customs:   '🛃 На таможне',
+  arrived:   '🏭 Прибыло на склад',
+  delivery:  '🚚 Передано курьеру',
+  delivered: '✅ Доставлено',
+  cancelled: '❌ Отменено',
+};
+
+let currentUser  = null;
+let allOrders    = [];
+let prevScreen   = 'orders';
+
+// ══════════════════════════════════════════════════════════════════
+// MOCK DATA (для демо — убрать когда подключите бэкенд)
+// ══════════════════════════════════════════════════════════════════
+const MOCK_USERS = [
+  { id: 1, name: 'Айбек Токтосунов', email: 'aibek@mail.com', password: '123456', phone: '+996 700 111 222', branch: '', tg_id: null }
+];
+
+const MOCK_ORDERS = [
+  {
+    track_id: 'NZL12345678', description: 'Одежда и аксессуары',
+    weight: 3.5, from_city: 'Гуанчжоу', to_city: 'Бишкек',
+    status: 'transit', created_at: '2024-03-10 14:22',
+    history: [
+      { status: 'transit',  comment: 'Груз в воздухе',     changed_at: '2024-03-14 08:00' },
+      { status: 'sent',     comment: 'Отправлен со склада', changed_at: '2024-03-12 16:30' },
+      { status: 'waiting',  comment: 'Заявка принята',      changed_at: '2024-03-10 14:22' },
+    ]
+  },
+  {
+    track_id: 'NZL87654321', description: 'Электроника',
+    weight: 1.2, from_city: 'Шэньчжэнь', to_city: 'Бишкек',
+    status: 'arrived', created_at: '2024-03-05 09:15',
+    history: [
+      { status: 'arrived',  comment: 'На складе в Бишкеке', changed_at: '2024-03-15 11:00' },
+      { status: 'customs',  comment: 'Таможенное оформление', changed_at: '2024-03-13 09:00' },
+      { status: 'transit',  comment: '',                     changed_at: '2024-03-09 07:00' },
+      { status: 'sent',     comment: '',                     changed_at: '2024-03-07 15:00' },
+      { status: 'waiting',  comment: 'Заявка принята',       changed_at: '2024-03-05 09:15' },
+    ]
+  },
+  {
+    track_id: 'NZL11223344', description: 'Детские игрушки',
+    weight: 5.0, from_city: 'Иу', to_city: 'Ош',
+    status: 'delivered', created_at: '2024-02-20 12:00',
+    history: [
+      { status: 'delivered', comment: 'Получено клиентом', changed_at: '2024-03-01 14:00' },
+      { status: 'delivery',  comment: '',                   changed_at: '2024-02-29 09:00' },
+      { status: 'arrived',   comment: '',                   changed_at: '2024-02-27 10:00' },
+      { status: 'waiting',   comment: 'Заявка принята',     changed_at: '2024-02-20 12:00' },
+    ]
+  },
+];
+
+// ══════════════════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════════════════
+function switchAuthTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+  });
+  document.getElementById('loginForm').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+function doLogin() {
+  const email    = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) { showToast('Заполните все поля', 'error'); return; }
+
+  const btn = document.getElementById('loginBtnText');
+  btn.innerHTML = '<span class="loader"></span>';
+
+  setTimeout(() => {
+    // Здесь будет запрос к API: POST /api/auth/login
+    const user = MOCK_USERS.find(u => u.email === email && u.password === password);
+    if (user) {
+      loginSuccess(user);
+    } else {
+      btn.textContent = 'Войти';
+      showToast('Неверный email или пароль', 'error');
+    }
+  }, 800);
+}
+
+function doRegister() {
+  const name     = document.getElementById('regName').value.trim();
+  const email    = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const phone    = document.getElementById('regPhone').value.trim();
+  const branch   = document.getElementById('regBranch').value;
+
+  if (!name || !email || !password || !phone) {
+    showToast('Заполните обязательные поля', 'error'); return;
+  }
+  if (password.length < 6) {
+    showToast('Пароль минимум 6 символов', 'error'); return;
+  }
+
+  const btn = document.getElementById('regBtnText');
+  btn.innerHTML = '<span class="loader"></span>';
+
+  setTimeout(() => {
+    // Здесь будет запрос к API: POST /api/auth/register
+    const newUser = { id: Date.now(), name, email, password, phone, branch, tg_id: null };
+    MOCK_USERS.push(newUser);
+    loginSuccess(newUser);
+  }, 900);
+}
+
+function loginWithTelegram() {
+  if (tg?.initDataUnsafe?.user) {
+    const tgUser = tg.initDataUnsafe.user;
+    // Здесь будет запрос к API: POST /api/auth/telegram
+    const user = {
+      id: tgUser.id,
+      name: `${tgUser.first_name} ${tgUser.last_name || ''}`.trim(),
+      email: '',
+      phone: '',
+      branch: '',
+      tg_id: tgUser.id,
+    };
+    loginSuccess(user);
+  } else {
+    showToast('Откройте через Telegram', 'error');
+  }
+}
+
+function loginSuccess(user) {
+  currentUser = user;
+  allOrders   = MOCK_ORDERS; // В реальном проекте: GET /api/orders?user_id=...
+  localStorage.setItem('cargo_user', JSON.stringify(user));
+  showToast(`Добро пожаловать, ${user.name.split(' ')[0]}! 👋`, 'success');
+  document.getElementById('bottomNav').style.display = 'flex';
+  showScreen('orders');
+}
+
+function logout() {
+  currentUser = null;
+  allOrders   = [];
+  localStorage.removeItem('cargo_user');
+  document.getElementById('bottomNav').style.display = 'none';
+  showScreen('auth');
+}
+
+// Авто-вход при открытии
+(function autoLogin() {
+  // Попытка войти через Telegram
+  if (tg?.initDataUnsafe?.user) {
+    const tgUser = tg.initDataUnsafe.user;
+    currentUser = {
+      id: tgUser.id,
+      name: `${tgUser.first_name} ${tgUser.last_name || ''}`.trim(),
+      email: '', phone: '', branch: '', tg_id: tgUser.id,
+    };
+    allOrders = MOCK_ORDERS;
+    document.getElementById('bottomNav').style.display = 'flex';
+    showScreen('orders');
+    return;
+  }
+  // Попытка восстановить сессию
+  const saved = localStorage.getItem('cargo_user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    allOrders   = MOCK_ORDERS;
+    document.getElementById('bottomNav').style.display = 'flex';
+    showScreen('orders');
+  }
+})();
+
+// ══════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  // Update nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + name);
+  if (navEl) navEl.classList.add('active');
+  // Render
+  if (name === 'orders')  renderOrders();
+  if (name === 'profile') renderProfile();
+}
+
+function goBack() {
+  showScreen(prevScreen || 'orders');
+}
+
+function openTrack(trackId) {
+  prevScreen = document.querySelector('.screen.active').id.replace('screen-', '');
+  renderTrackDetail(trackId);
+  showScreen('track');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ORDERS
+// ══════════════════════════════════════════════════════════════════
+function renderOrders() {
+  const list = document.getElementById('ordersList');
+  const q    = (document.getElementById('orderSearch')?.value || '').toLowerCase();
+  const filtered = allOrders.filter(o =>
+    !q || o.track_id.toLowerCase().includes(q) || o.description.toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">${q ? 'Ничего не найдено' : 'Нет заказов'}</div>
+        <div class="empty-sub">${q ? 'Попробуйте другой запрос' : 'Создайте заявку через бота'}</div>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(o => `
+    <div class="order-card" onclick="openTrack('${o.track_id}')">
+      <div class="order-track">${o.track_id}</div>
+      <div class="order-desc">${o.description}</div>
+      <div class="order-route">🏙 ${o.from_city} → ${o.to_city} &nbsp;·&nbsp; ⚖️ ${o.weight} кг</div>
+      <div class="order-footer">
+        <span class="badge badge-${o.status}">${STATUSES[o.status] || o.status}</span>
+        <span class="order-date">${o.created_at.slice(0,10)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterOrders() { renderOrders(); }
+
+// ══════════════════════════════════════════════════════════════════
+// TRACK DETAIL
+// ══════════════════════════════════════════════════════════════════
+function renderTrackDetail(trackId) {
+  const o = allOrders.find(x => x.track_id === trackId);
+  if (!o) return;
+
+  const historyHtml = (o.history || []).map((h, i) => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${i === 0 ? 'active' : ''}"></div>
+      <div class="timeline-status">${STATUSES[h.status] || h.status}</div>
+      <div class="timeline-time">${h.changed_at}</div>
+      ${h.comment ? `<div class="timeline-comment">${h.comment}</div>` : ''}
+    </div>
+  `).join('');
+
+  document.getElementById('trackContent').innerHTML = `
+    <div class="track-hero">
+      <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px">Трек-номер</div>
+      <div class="track-number">${o.track_id}</div>
+      <span class="badge badge-${o.status}" style="font-size:13px;padding:6px 14px">${STATUSES[o.status]}</span>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">Детали</div>
+      <div class="info-row">
+        <span class="info-label">Описание</span>
+        <span class="info-value">${o.description}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Вес</span>
+        <span class="info-value">${o.weight} кг</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Откуда</span>
+        <span class="info-value">${o.from_city}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Куда</span>
+        <span class="info-value">${o.to_city}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Создан</span>
+        <span class="info-value">${o.created_at}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">История статусов</div>
+      <div class="timeline" style="margin-top:8px">${historyHtml}</div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PROFILE
+// ══════════════════════════════════════════════════════════════════
+function renderProfile() {
+  if (!currentUser) return;
+  const u = currentUser;
+  const initials = u.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  const totalOrders     = allOrders.length;
+  const activeOrders    = allOrders.filter(o => !['delivered','cancelled'].includes(o.status)).length;
+  const deliveredOrders = allOrders.filter(o => o.status === 'delivered').length;
+
+  document.getElementById('profileContent').innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;padding:20px 0 28px;text-align:center">
+      <div class="profile-avatar">${initials || '?'}</div>
+      <div class="profile-name">${u.name}</div>
+      <div class="profile-info">${u.email || (u.tg_id ? `Telegram ID: ${u.tg_id}` : '')}</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px">
+      <div class="card" style="text-align:center;padding:14px 8px">
+        <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--accent)">${totalOrders}</div>
+        <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-top:2px">Всего</div>
+      </div>
+      <div class="card" style="text-align:center;padding:14px 8px">
+        <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--warning)">${activeOrders}</div>
+        <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-top:2px">Активных</div>
+      </div>
+      <div class="card" style="text-align:center;padding:14px 8px">
+        <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--success)">${deliveredOrders}</div>
+        <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-top:2px">Получено</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0">Личные данные</div>
+      <div class="info-row">
+        <span class="info-label">Имя</span>
+        <span class="info-value">${u.name}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Email</span>
+        <span class="info-value">${u.email || '—'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Телефон</span>
+        <span class="info-value">${u.phone || '—'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Филиал</span>
+        <span class="info-value" style="color:var(--muted)">${u.branch || 'Не выбран'}</span>
+      </div>
+    </div>
+
+    <div style="margin-top:8px">
+      <button class="btn btn-ghost" onclick="logout()" style="border-color:rgba(239,68,68,0.3);color:var(--danger)">
+        🚪 Выйти из аккаунта
+      </button>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (type ? ' ' + type : '');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
